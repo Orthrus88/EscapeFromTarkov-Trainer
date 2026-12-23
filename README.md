@@ -9,29 +9,35 @@ Originally created by [sailro](https://github.com/sailro) and the contributors t
 
 *I'm not responsible for any consequences that result from using this code. BattleState / BattlEye will ban you if you try to use it 'live'. Use it safely offline with [SPT](https://sp-tarkov.com/).*
 
-## SPT 5.0.0
+## Installation
 
-The SPT 5.0 build targets EFT `1.3.5.1.48982` and BepInXDX. With the SPT client closed, extract the SPT 5.0 ZIP into the SPT game folder. The plugin goes in `BepInEx\plugins\SPTEftTrainer` and the outline asset goes in `EscapeFromTarkov_Data`. Open the trainer with **Right Alt**.
+### SPT 5.0.0
 
-To build it locally, launch SPT 5.0 once so BepInXDX creates its interop assemblies. Run the command from this repository and set `GameDir` to your SPT 5.0 folder.
+This build targets EFT `1.3.5.1.48982` and uses BepInXDX.
+
+1. Find `EscapeFromTarkov-Trainer-SPT-5.0.0.zip` under **Assets** on the [Releases page](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/releases). If the asset is unavailable, follow the [build instructions](#build-for-spt-500).
+2. Close the game and extract the ZIP into the SPT game folder on the PC you play on. The DLL should be at `BepInEx\plugins\SPTEftTrainer\spt-efttrainer.dll` and the outline asset at `EscapeFromTarkov_Data\outline`.
+3. Start SPT and press **Right Alt** to open the trainer.
+
+A local PvE test verified the menu, HUD, overlays, and ammo refill. A second local raid started with Fika 3.0.0 loaded. Headless-hosted raids and full feature coverage still need testing.
+
+### SPT 4.1
+
+Download `Installer.zip` from the [Universal Installer release](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/releases/tag/installer-3.2.1). This installer was tested with SPT 4.1.1 and EFT build `0.16.9.40743`. Press **Right Alt** to open the trainer in-game.
+
+## Build for SPT 5.0.0
+
+Install the .NET 10 SDK and launch SPT 5.0.0 once to generate its interop assemblies. Run this command from the repository, with `GameDir` set to your SPT folder.
 
 ```powershell
-dotnet build Spt5\Spt5Trainer.csproj -c Release '-p:GameDir=D:\Tarkov\SPT 5.0'
+dotnet build Spt5\Spt5Trainer.csproj -c Release '-p:GameDir=C:\Games\SPT 5.0'
 ```
 
-The build produces `Spt5\bin\Release\net10.0\spt-efttrainer.dll`. The existing trainer settings file in your Documents folder is used. The ZIP is for the playing SPT client.
+Copy `Spt5\bin\Release\net10.0\spt-efttrainer.dll` and `Files\outline` to the locations in the [installation steps](#spt-500).
 
-## SPT 4.1
+### Publish the SPT 5.0 ZIP
 
-***TLDR => Use the [Universal Installer](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/releases).*** Default key for in-game GUI is `Right-Alt`.
-
-`master` branch can build against `EFT 0.16.9.40743` (tested with [`SPT Version 4.1.1`](https://hub.sp-tarkov.com/files/file/16-spt/#versions)). If you are looking for another version, see [`branches`](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/branches) and [`releases`](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/releases).
-
-> If you want to compile the code yourself, make sure you cleaned-up your solution properly after upgrading your EFT/sptarkov bits (even removing `bin` and `obj` folders) and check all your references.
-
-> If you are using `SPT`, please make sure you have run the game at least once before compiling/installing the trainer. `SPT` is patching binaries during the first run, and we need to compile against those patched binaries.
-
-> The typical issue when something is out of sync is that the game will freeze at the startup screen with type/tokens errors in `%LOCALAPPDATA%Low\Battlestate Games\EscapeFromTarkov\Player.log`
+Package the two installation files at the paths listed above and include `LICENSE` in `BepInEx\plugins\SPTEftTrainer`. Create a [GitHub release](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository) from the commit used to build the DLL, choose a tag such as `spt5-v2.0.0`, and attach `EscapeFromTarkov-Trainer-SPT-5.0.0.zip` before publishing. The [installer workflow](.github/workflows/ci-installer.yml) publishes `Installer.zip` for `installer-*` tags.
 
 ## Features
 
@@ -41,7 +47,7 @@ The build produces `Spt5\bin\Release\net10.0\spt-efttrainer.dll`. The existing t
 | `AirDrop`                 | `airdrop`    | Triggers an airdrop at the player's location. |
 | `Ammunition`              | `ammo`       | Unlimited ammo. |
 | `AutomaticGun`            | `autogun`    | Force all guns (even bolt action guns) to use automatic firing mode with customizable fire rate. |
-| `Commands`                | `commands`   | Popup window to enable/disable all features (use right-alt or setup your own key in [trainer.ini](#sample-trainerini-configuration-file)). |
+| `Commands`                | `commands`   | Popup window to enable/disable all features (use Right Alt or set your own key in [trainer.ini](#configuration)). |
 | `CrossHair`               | `crosshair`  | Crosshair with customizable size, color, thickness and auto-hide feature when aiming. |
 | `Durability`              | `durability` | Maximum durability of items. |
 | `Examine`                 | `examine`    | All items already examined. Instant search. |
@@ -91,15 +97,11 @@ You can Load/Save all settings using the `console` or the `GUI`.
 ![NightVision](https://user-images.githubusercontent.com/638167/135586268-c175e999-a60d-40db-9960-06cdf5fe27d7.png)
 ![Popup](https://user-images.githubusercontent.com/638167/222188079-3ddb81e2-fb4c-446d-8716-5f54a40ad01b.png)
 
-## Easy and automatic installation
-
-Simply use the [Universal Installer](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/releases).
-
 ## Configuration
 
 ![console](https://user-images.githubusercontent.com/638167/149630825-7d76b102-0836-4eb9-a27f-d33fb519452f.png)
 
-This trainer hooks into the command system, so you can easily setup features using the built-in console:
+The trainer saves settings to `Documents\Escape from Tarkov\trainer.ini`. You can also change features through the in-game console.
 
 | Command    | Values              | Default | Description                          |
 |------------|---------------------|---------|--------------------------------------|
@@ -155,6 +157,6 @@ This trainer hooks into the command system, so you can easily setup features usi
 
 ## Translations
 
-This trainer comes in English but we also provide French, Japanese and Chinese simplified versions. You can use the [Universal Installer](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/releases) to specify your language, using `.\Installer -l zh-cn` for Chinese simplified for instance.
+The SPT 5.0 ZIP includes English. The SPT 4.1 [Universal Installer](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/releases/tag/installer-3.2.1) also supports French, Japanese, and Simplified Chinese. Use `.\Installer -l zh-cn` to select Simplified Chinese.
 
 You can also tweak or add your own language by having a look [here](https://github.com/sailro/EscapeFromTarkov-Trainer/issues/541).
