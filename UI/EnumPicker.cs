@@ -35,7 +35,11 @@ public class EnumPicker<T>(T value) : Picker<T>(value) where T : struct, IConver
 
 	public override void DrawWindow(int id, string title)
 	{
+#if SPT5
+		_windowRect = GUI.Window(id, _windowRect, new System.Action<int>(DrawEnumPickerWindow), title);
+#else
 		_windowRect = GUI.Window(id, _windowRect, DrawEnumPickerWindow, title);
+#endif
 	}
 
 	private void DrawEnumPickerWindow(int id)

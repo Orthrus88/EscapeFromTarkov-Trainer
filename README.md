@@ -9,6 +9,20 @@ Originally created by [sailro](https://github.com/sailro) and the contributors t
 
 *I'm not responsible for any consequences that result from using this code. BattleState / BattlEye will ban you if you try to use it 'live'. Use it safely offline with [SPT](https://sp-tarkov.com/).*
 
+## SPT 5.0.0
+
+The SPT 5.0 build targets EFT `1.3.5.1.48982` and BepInXDX. With the SPT client closed, extract the SPT 5.0 ZIP into the SPT game folder. The plugin goes in `BepInEx\plugins\SPTEftTrainer` and the outline asset goes in `EscapeFromTarkov_Data`. Open the trainer with **Right Alt**.
+
+To build it locally, launch SPT 5.0 once so BepInXDX creates its interop assemblies. Run the command from this repository and set `GameDir` to your SPT 5.0 folder.
+
+```powershell
+dotnet build Spt5\Spt5Trainer.csproj -c Release '-p:GameDir=D:\Tarkov\SPT 5.0'
+```
+
+The build produces `Spt5\bin\Release\net10.0\spt-efttrainer.dll`. The existing trainer settings file in your Documents folder is used. The ZIP is for the playing SPT client.
+
+## SPT 4.1
+
 ***TLDR => Use the [Universal Installer](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/releases).*** Default key for in-game GUI is `Right-Alt`.
 
 `master` branch can build against `EFT 0.16.9.40743` (tested with [`SPT Version 4.1.1`](https://hub.sp-tarkov.com/files/file/16-spt/#versions)). If you are looking for another version, see [`branches`](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/branches) and [`releases`](https://github.com/Orthrus88/EscapeFromTarkov-Trainer/releases).

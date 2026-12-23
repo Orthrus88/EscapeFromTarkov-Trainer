@@ -1,15 +1,21 @@
 ﻿using System;
 using System.Linq;
 using System.Reflection;
+#if !SPT5
 using Newtonsoft.Json;
+#endif
 using UnityEngine;
 
 #nullable enable
 
 namespace EFT.Trainer.Configuration;
 
-public class ColorConverter : JsonConverter
+public class ColorConverter
+#if !SPT5
+	: JsonConverter
+#endif
 {
+#if !SPT5
 	public override void WriteJson(JsonWriter writer, object? value, JsonSerializer serializer)
 	{
 		if (value is not Color color)
@@ -36,6 +42,7 @@ public class ColorConverter : JsonConverter
 	{
 		return objectType == typeof(Color);
 	}
+#endif
 
 	public static Color? Parse(string value)
 	{
@@ -53,7 +60,11 @@ public class ColorConverter : JsonConverter
 
 		try
 		{
+#if SPT5
+			return (Color?)Spt5SettingsJson.Read(value, typeof(Color?));
+#else
 			return JsonConvert.DeserializeObject<Color>(value, new ColorConverter());
+#endif
 		}
 		catch (Exception)
 		{

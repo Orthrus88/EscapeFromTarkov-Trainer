@@ -18,10 +18,14 @@ internal class Train : TriggerFeature
 
 	protected override void UpdateOnceWhenTriggered()
 	{
-		var locomotive = FindObjectOfType<Locomotive>();
+		var locomotive = UnityEngine.Object.FindObjectOfType<Locomotive>();
 		if (locomotive == null)
 			return;
 
+#if SPT5
+		locomotive.Init(Il2CppSystem.DateTime.UtcNow);
+#else
 		locomotive.Init(DateTime.UtcNow);
+#endif
 	}
 }

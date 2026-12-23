@@ -50,7 +50,11 @@ public class ColorPicker : Picker<Color>
 
 	public override void DrawWindow(int id, string title)
 	{
+#if SPT5
+		_windowRect = GUI.Window(id, _windowRect, new System.Action<int>(DrawColorPickerWindow), title);
+#else
 		_windowRect = GUI.Window(id, _windowRect, DrawColorPickerWindow, title);
+#endif
 	}
 
 	private void DrawColorPickerWindow(int id)

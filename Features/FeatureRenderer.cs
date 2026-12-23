@@ -7,6 +7,9 @@ using EFT.Trainer.Configuration;
 using EFT.Trainer.Properties;
 using EFT.Trainer.UI;
 using UnityEngine;
+#if SPT5
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+#endif
 
 #nullable enable
 
@@ -74,7 +77,12 @@ internal abstract class FeatureRenderer : ToggleFeature
 		SetupInputNode();
 
 		_clientWindowRect = new Rect(X, Y, 490, _clientWindowRect.height);
-		_clientWindowRect = GUILayout.Window(0, _clientWindowRect, RenderFeatureWindow, Strings.FeatureCommandsTitle, GUILayout.ExpandHeight(true), GUILayout.ExpandWidth(true));
+#if SPT5
+		GUI.WindowFunction render = new Action<int>(RenderFeatureWindow);
+#else
+		GUI.WindowFunction render = RenderFeatureWindow;
+#endif
+		_clientWindowRect = GUILayout.Window(0, _clientWindowRect, render, Strings.FeatureCommandsTitle, GUILayout.ExpandHeight(true), GUILayout.ExpandWidth(true));
 		X = _clientWindowRect.x;
 		Y = _clientWindowRect.y;
 
@@ -409,7 +417,13 @@ internal abstract class FeatureRenderer : ToggleFeature
 #else
 	public
 #endif
-	override void TranslateAxes(ref float[] axes)
+	override void TranslateAxes(
+#if SPT5
+		ref Il2CppStructArray<float> axes
+#else
+		ref float[] axes
+#endif
+	)
 	{
 		// this will disable the axes for player movement
 		if (Enabled)
@@ -435,9 +449,16 @@ internal abstract class FeatureRenderer : ToggleFeature
 		if (!player.TryGetComponent<PlayerOwner>(out var owner))
 			return;
 
-		if (owner.InputTree.Contains(this))
+#if SPT5
+		var inputNode = TrainerBehaviour.Instance;
+		if (inputNode == null)
+			return;
+#else
+		var inputNode = this;
+#endif
+		if (owner.InputTree.Contains(inputNode))
 			return;
 
-		owner.InputTree.Add(this);
+		owner.InputTree.Add(inputNode);
 	}
 }

@@ -1,6 +1,10 @@
 ﻿using EFT.Trainer.Configuration;
 using JsonType;
+#if SPT5
+using System.Text.Json.Serialization;
+#else
 using Newtonsoft.Json;
+#endif
 using UnityEngine;
 
 #nullable enable
@@ -12,7 +16,9 @@ internal class TrackedItem(string name, Color? color = null, ELootRarity? rarity
 	public const string MatchAll = "*";
 	public string Name { get; set; } = name;
 
+#if !SPT5
 	[JsonConverter(typeof(ColorConverter))]
+#endif
 	public Color? Color { get; set; } = color;
 
 	public ELootRarity? Rarity { get; set; } = rarity;

@@ -134,7 +134,13 @@ internal static class Bones
 		return isAiming ? Players.ScopePointToScreenPoint(camera, position, true) : camera.WorldPointToScreenPoint(position);
 	}
 
-	public static void RenderBone(Dictionary<string, Transform> bones, string from, string to, float thickness, Color color, Camera camera, bool isAiming)
+	public static void RenderBone(
+#if SPT5
+		Il2CppSystem.Collections.Generic.Dictionary<string, Transform> bones,
+#else
+		Dictionary<string, Transform> bones,
+#endif
+		string from, string to, float thickness, Color color, Camera camera, bool isAiming)
 	{
 		RenderBone(bones[from].position, bones[to].position, thickness, color, camera, isAiming);
 	}

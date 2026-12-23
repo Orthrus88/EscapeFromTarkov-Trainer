@@ -68,6 +68,14 @@ internal class Spawn : BaseTemplateCommand
 	{
 		var poolManager = Singleton<ObjectsFactory>.Instance;
 
+#if SPT5
+		var resources = new Il2CppSystem.Collections.Generic.List<ResourceKey>();
+		foreach (var resource in template.AllResources)
+			resources.Add(resource);
+		var load = poolManager.LoadBundlesAndCreatePools(ObjectsFactory.PoolsCategory.Raid,
+			ObjectsFactory.AssemblyType.Online, resources, Diz.Jobs.JobYieldPriority.Immediate, null, Il2CppSystem.Threading.CancellationToken.None);
+		TrainerBehaviour.Instance?.StartFeatureCoroutine(SpawnWhenLoaded(load, template, player, command, poolManager));
+#else
 		poolManager
 			.LoadBundlesAndCreatePools(ObjectsFactory.PoolsCategory.Raid, ObjectsFactory.AssemblyType.Online, [.. template.AllResources], Diz.Jobs.JobYieldPriority.Immediate, null, CancellationToken.None)
 			.ContinueWith(task =>
@@ -111,7 +119,44 @@ internal class Spawn : BaseTemplateCommand
 
 				return Task.CompletedTask;
 			});
+#endif
 	}
+
+#if SPT5
+	private static System.Collections.IEnumerator SpawnWhenLoaded(Il2CppSystem.Threading.Tasks.Task load, ItemTemplate template, Player player, ConsoleCommand command, ObjectsFactory poolManager)
+	{
+		while (!load.IsCompleted)
+			yield return null;
+		if (load.IsFaulted || load.IsCanceled)
+		{
+			command.AddConsoleLog(Strings.ErrorFailedToLoadItemBundle.Red());
+			yield break;
+		}
+
+		var world = Singleton<GameWorld>.Instance;
+		if (world == null || !player.IsValid() || world.MainPlayer != player)
+			yield break;
+
+		var itemFactory = Singleton<ItemFactory>.Instance;
+		var item = itemFactory.CreateItem(MongoID.Generate(), template._id, null);
+		if (item == null)
+		{
+			command.AddConsoleLog(Strings.ErrorFailedToCreateItem.Red());
+			yield break;
+		}
+
+		_ = new ItemController(item, item.Id, item.ShortName, false, EOwnerType.Trader);
+		var prefab = poolManager.CreateLootPrefab(item, ECameraType.Default, player);
+		prefab.SetActive(true);
+		var loot = world.CreateLootWithRigidbody(prefab, item, item.ShortName, randomRotation: false, null, out _, true);
+		var playerTransform = player.Transform;
+		var position = playerTransform.position + playerTransform.right * Random.Range(-1f, 1f)
+			+ playerTransform.forward * 2f + playerTransform.up * 0.5f;
+		loot.transform.SetPositionAndRotation(position, playerTransform.rotation);
+		loot.LastOwner = player;
+		SetupItem(itemFactory, item);
+	}
+#endif
 
 	private static void SetupItem(ItemFactory itemFactory, Item item)
 	{
@@ -122,9 +167,18 @@ internal class Spawn : BaseTemplateCommand
 			dogtag.AccountId = Random.Range(0, int.MaxValue).ToString();
 			dogtag.ProfileId = Random.Range(0, int.MaxValue).ToString();
 			dogtag.Nickname = $"Rambo{Random.Range(1, 256)}";
+#if SPT5
+			var sides = Enum.GetValues<EPlayerSide>();
+			dogtag.Side = sides[Random.Range(0, sides.Length)];
+#else
 			dogtag.Side = Enum.GetValues(typeof(EPlayerSide)).Cast<EPlayerSide>().Random();
+#endif
 			dogtag.Level = Random.Range(1, 69);
+#if SPT5
+			dogtag.Time = Il2CppSystem.DateTime.Now;
+#else
 			dogtag.Time = DateTime.Now;
+#endif
 			dogtag.Status = "died";
 			dogtag.KillerAccountId = Random.Range(0, int.MaxValue).ToString();
 			dogtag.KillerProfileId = Random.Range(0, int.MaxValue).ToString();
@@ -157,12 +211,19 @@ internal class Spawn : BaseTemplateCommand
 
 			var filter = slot
 				.Filters.FirstOrDefault()?
+#if SPT5
+				.Filter;
+			if (filter == null || filter.Length == 0)
+				continue;
+			var item = itemFactory.CreateItem(MongoID.Generate(), filter[Random.Range(0, filter.Length)], null);
+#else
 				.Filter.Random();
 
 			if (filter == null)
 				continue;
 
 			var item = itemFactory.CreateItem(MongoID.Generate(), filter, null);
+#endif
 			SetupItem(itemFactory, item);
 
 			slot.AddWithoutRestrictions(item);
@@ -173,14 +234,22 @@ internal class Spawn : BaseTemplateCommand
 	{
 		var filter = slot
 			.Filters.FirstOrDefault()?
+#if SPT5
+			.Filter;
+		if (filter == null || filter.Length == 0)
+			return;
+		var template = filter[Random.Range(0, filter.Length)];
+#else
 			.Filter.Random();
 
 		if (filter == null)
 			return;
+		var template = filter;
+#endif
 
 		while (slot.Count < slot.MaxCount)
 		{
-			var item = itemFactory.CreateItem(MongoID.Generate(), filter, null);
+			var item = itemFactory.CreateItem(MongoID.Generate(), template, null);
 			slot.Add(item, false);
 		}
 	}

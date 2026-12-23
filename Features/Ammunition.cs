@@ -7,11 +7,28 @@ using JetBrains.Annotations;
 
 #nullable enable
 
+#if SPT5
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
+#endif
+
 namespace EFT.Trainer.Features;
 
 [UsedImplicitly]
 internal class Ammunition : ToggleFeature
 {
+#if SPT5
+	private sealed class ShootPatch : ModulePatch
+	{
+		protected override System.Reflection.MethodBase GetTargetMethod() =>
+			AccessTools.Method(typeof(BallisticsCalculator), nameof(BallisticsCalculator.Shoot), [typeof(Shot)]);
+
+		[PatchPostfix]
+		private static void Postfix(Shot shot) =>
+			ShootPostfix(shot);
+	}
+#endif
+
 	public override string Name => Strings.FeatureAmmunitionName;
 	public override string Description => Strings.FeatureAmmunitionDescription;
 
@@ -71,9 +88,13 @@ internal class Ammunition : ToggleFeature
 
 	protected override void UpdateWhenEnabled()
 	{
+#if SPT5
+		EnablePatchesOnce(() => [new ShootPatch()]);
+#else
 		HarmonyPatchOnce(harmony =>
 		{
 			HarmonyPostfix(harmony, typeof(BallisticsCalculator), nameof(BallisticsCalculator.Shoot), nameof(ShootPostfix), [typeof(Shot)]);
 		});
+#endif
 	}
 }

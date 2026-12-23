@@ -6,11 +6,28 @@ using UnityEngine;
 
 #nullable enable
 
+#if SPT5
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
+#endif
+
 namespace EFT.Trainer.Features;
 
 [UsedImplicitly]
 internal class Ghost : ToggleFeature
 {
+#if SPT5
+	private sealed class LookEnemyPatch : ModulePatch
+	{
+		protected override System.Reflection.MethodBase GetTargetMethod() =>
+			AccessTools.Method(typeof(EnemyInfo), nameof(EnemyInfo.CheckLookEnemy));
+
+		[PatchPrefix]
+		private static bool Prefix(EnemyInfo __instance) =>
+			CheckLookEnemy(__instance);
+	}
+#endif
+
 	public override string Name => Strings.FeatureGhostName;
 	public override string Description => Strings.FeatureGhostDescription;
 
@@ -32,7 +49,9 @@ internal class Ghost : ToggleFeature
 		groupInfo.IsHaveSeen = false;
 		groupInfo.EnemyLastPosition = Vector3.zero;
 		groupInfo.EnemyLastVisiblePosition = Vector3.zero;
+#if !SPT5
 		groupInfo.EnemyWeaponRootLastPos = Vector3.zero;
+#endif
 		groupInfo.EnemyLastSeenTimeSense = 0f;
 		groupInfo.EnemyLastSeenTimeReal = 0f;
 
@@ -54,9 +73,13 @@ internal class Ghost : ToggleFeature
 		if (!player.IsValid())
 			return;
 
+#if SPT5
+		EnablePatchesOnce(() => [new LookEnemyPatch()]);
+#else
 		HarmonyPatchOnce(harmony =>
 		{
 			HarmonyPrefix(harmony, typeof(EnemyInfo), nameof(EnemyInfo.CheckLookEnemy), nameof(CheckLookEnemy));
 		});
+#endif
 	}
 }

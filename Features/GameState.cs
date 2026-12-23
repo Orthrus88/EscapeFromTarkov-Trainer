@@ -44,7 +44,11 @@ internal class GameState : CachableFeature<GameStateSnapshot>
 		if (bundle == null)
 			return;
 
+#if SPT5
+		OutlineShader = bundle.LoadAsset("assets/outline.shader", Il2CppInterop.Runtime.Il2CppType.Of<Shader>())?.TryCast<Shader>();
+#else
 		OutlineShader = bundle.LoadAsset<Shader>("assets/outline.shader");
+#endif
 	}
 
 	public override void RefreshData(List<GameStateSnapshot> data)
