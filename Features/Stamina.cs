@@ -5,11 +5,28 @@ using UnityEngine;
 
 #nullable enable
 
+#if SPT5
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
+#endif
+
 namespace EFT.Trainer.Features;
 
 [UsedImplicitly]
 internal class Stamina : ToggleFeature
 {
+#if SPT5
+	private sealed class ConsumeLocalStaminaPatch : ModulePatch
+	{
+		protected override System.Reflection.MethodBase GetTargetMethod() =>
+			AccessTools.Method(typeof(global::Stamina), nameof(global::Stamina.Consume));
+
+		[PatchPrefix]
+		private static bool Prefix(global::Stamina __instance) =>
+			GameState.Current?.LocalPlayer?.Physical?.Stamina?.Pointer != __instance.Pointer || ConsumePrefix();
+	}
+#endif
+
 	public override string Name => Strings.FeatureStaminaName;
 	public override string Description => Strings.FeatureStaminaDescription;
 
@@ -59,6 +76,9 @@ internal class Stamina : ToggleFeature
 		if (playerPhysical == null)
 			return;
 
+#if SPT5
+		EnablePatchesOnce(() => [new ConsumeLocalStaminaPatch()]);
+#else
 		HarmonyPatchOnce(harmony =>
 		{
 			var playerPhysicalStamina = playerPhysical.Stamina;
@@ -67,6 +87,7 @@ internal class Stamina : ToggleFeature
 
 			HarmonyPrefix(harmony, playerPhysicalStamina.GetType(), nameof(playerPhysicalStamina.Consume), nameof(ConsumePrefix));
 		});
+#endif
 
 		var parameters = playerPhysical.StaminaParameters;
 		if (parameters == null)

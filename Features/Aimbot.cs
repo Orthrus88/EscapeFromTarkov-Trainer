@@ -11,11 +11,48 @@ using UnityEngine;
 
 #nullable enable
 
+#if SPT5
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
+#endif
+
 namespace EFT.Trainer.Features;
 
 [UsedImplicitly]
 internal class Aimbot : HoldFeature
 {
+#if SPT5
+	private sealed class ShotDirectionPatch : ModulePatch
+	{
+		protected override System.Reflection.MethodBase GetTargetMethod() =>
+			AccessTools.Method(typeof(BallisticsCalculator), nameof(BallisticsCalculator.CreateShot));
+
+		[PatchPrefix]
+		private static bool Prefix(Vector3 origin, ref Vector3 direction, int playerRaidId, ref float speedFactor) =>
+			CreateShotPrefix(origin, ref direction, playerRaidId, ref speedFactor);
+	}
+
+	private sealed class SelfShotPatch : ModulePatch
+	{
+		protected override System.Reflection.MethodBase GetTargetMethod() =>
+			AccessTools.Method(typeof(Player), nameof(Player.ApplyShot), [typeof(DamageInfo), typeof(EBodyPart), typeof(EBodyPartColliderType), typeof(EArmorPlateCollider), typeof(ShotId)]);
+
+		[PatchPrefix]
+		private static bool Prefix(DamageInfo damageInfo, Player __instance) =>
+			AllowOwnShot(damageInfo, __instance);
+	}
+
+	private sealed class OpticCalibrationPatch : ModulePatch
+	{
+		protected override System.Reflection.MethodBase GetTargetMethod() =>
+			AccessTools.Method(typeof(Weapon), nameof(Weapon.CreateOpticCalibrationData));
+
+		[PatchPrefix]
+		private static bool Prefix(Weapon __instance, ref AmmoTemplate ammoTemplate) =>
+			CreateOpticCalibrationDataPrefix(__instance, ref ammoTemplate);
+	}
+#endif
+
 	public override string Name => Strings.FeatureAimbotName;
 	public override string Description => Strings.FeatureAimbotDescription;
 
@@ -53,7 +90,11 @@ internal class Aimbot : HoldFeature
 
 #pragma warning disable IDE0060
 	[UsedImplicitly]
+#if SPT5
+	protected static bool CreateShotPrefix(Vector3 origin, ref Vector3 direction, int playerRaidId, ref float speedFactor)
+#else
 	protected static bool CreateShotPrefix(object ammo, Vector3 origin, ref Vector3 direction, int fireIndex, string player, Item weapon, ref float speedFactor, int fragmentIndex)
+#endif
 	{
 		var feature = FeatureFactory.GetFeature<Aimbot>();
 		if (feature == null || !feature.SilentAim || feature._silentAimTarget == null)
@@ -63,7 +104,11 @@ internal class Aimbot : HoldFeature
 		if (world == null)
 			return true;
 
+#if SPT5
+		var localPlayer = world.GetEverExistedPlayerByID(playerRaidId);
+#else
 		var localPlayer = world.GetEverExistedBridgeByProfileID(player)?.iPlayer;
+#endif
 		if (localPlayer == null)
 			return true;
 
@@ -80,11 +125,16 @@ internal class Aimbot : HoldFeature
 	[SuppressMessage("ReSharper", "InconsistentNaming")]
 	protected static bool ApplyShotPrefix(DamageInfo damageInfo, EBodyPart bodyPartType, EBodyPartColliderType colliderType, EArmorPlateCollider armorPlateCollider, object shotId, Player? __instance)
 	{
+		return AllowOwnShot(damageInfo, __instance);
+	}
+
+	private static bool AllowOwnShot(DamageInfo damageInfo, Player? target)
+	{
 		var feature = FeatureFactory.GetFeature<Aimbot>();
 		if (feature == null || !feature.SilentAim || feature._silentAimTarget == null)
 			return true; // keep using original code, we are not enabled
 
-		if (damageInfo.Player?.iPlayer is { IsYourPlayer: true } && __instance is { IsYourPlayer: true })
+		if (damageInfo.Player?.iPlayer is { IsYourPlayer: true } && target is { IsYourPlayer: true })
 			return false; // prevent self damage !
 
 		return true; // call the original code
@@ -123,12 +173,16 @@ internal class Aimbot : HoldFeature
 		if (!SilentAim)
 			return;
 
+#if SPT5
+		EnablePatchesOnce(() => [new ShotDirectionPatch(), new SelfShotPatch(), new OpticCalibrationPatch()]);
+#else
 		HarmonyPatchOnce(harmony =>
 		{
 			HarmonyPrefix(harmony, typeof(BallisticsCalculator), nameof(BallisticsCalculator.CreateShot), nameof(CreateShotPrefix));
 			HarmonyPrefix(harmony, typeof(Player), nameof(Player.ApplyShot), nameof(ApplyShotPrefix));
 			HarmonyPrefix(harmony, typeof(Weapon), nameof(Weapon.CreateOpticCalibrationData), nameof(CreateOpticCalibrationDataPrefix));
 		});
+#endif
 
 		_silentAimTarget = null;
 

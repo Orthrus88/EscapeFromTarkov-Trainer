@@ -6,6 +6,9 @@ using EFT.Trainer.Features;
 using EFT.Trainer.Properties;
 using JetBrains.Annotations;
 using UnityEngine;
+#if SPT5
+using QuestDataClass = EFT.Quests.QuestStatusData;
+#endif
 
 #nullable enable
 

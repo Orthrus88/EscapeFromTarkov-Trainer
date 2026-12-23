@@ -9,11 +9,38 @@ using JetBrains.Annotations;
 
 #nullable enable
 
+#if SPT5
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
+#endif
+
 namespace EFT.Trainer.Features;
 
 [UsedImplicitly]
 internal class Health : ToggleFeature
 {
+#if SPT5
+	private sealed class HealthDamagePatch : ModulePatch
+	{
+		protected override System.Reflection.MethodBase GetTargetMethod() =>
+			AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.ApplyDamage), [typeof(EBodyPart), typeof(float), typeof(DamageInfo)]);
+
+		[PatchPrefix]
+		private static bool Prefix(EBodyPart bodyPart, ActiveHealthController __instance, ref float __result) =>
+			ApplyDamagePrefix(bodyPart, __instance, ref __result);
+	}
+
+	private sealed class PlayerDamagePatch : ModulePatch
+	{
+		protected override System.Reflection.MethodBase GetTargetMethod() =>
+			AccessTools.Method(typeof(Player), nameof(Player.ApplyDamageInfo), [typeof(DamageInfo), typeof(EBodyPart), typeof(EBodyPartColliderType), typeof(float)]);
+
+		[PatchPrefix]
+		private static bool Prefix(EBodyPart __1, Player __instance) =>
+			UseBuiltinDamageLogic(__instance, __1);
+	}
+#endif
+
 	public override string Name => Strings.FeatureHealthName;
 	public override string Description => Strings.FeatureHealthDescription;
 
@@ -78,11 +105,15 @@ internal class Health : ToggleFeature
 		if (healthController == null)
 			return;
 
+#if SPT5
+		EnablePatchesOnce(() => [new HealthDamagePatch(), new PlayerDamagePatch()]);
+#else
 		HarmonyPatchOnce(harmony =>
 		{
 			HarmonyPrefix(harmony, typeof(ActiveHealthController), nameof(ActiveHealthController.ApplyDamage), nameof(ApplyDamagePrefix));
 			HarmonyPrefix(harmony, typeof(Player), nameof(Player.ReceiveDamage), nameof(ReceiveDamagePrefix));
 		});
+#endif
 
 		foreach (EBodyPart bodyPart in _bodyParts)
 		{

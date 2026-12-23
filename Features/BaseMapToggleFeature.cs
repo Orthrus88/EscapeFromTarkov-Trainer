@@ -77,7 +77,13 @@ internal abstract class BaseMapToggleFeature : ToggleFeature
 		// We need to setup weather for proper rendering
 		Weather.ToClearWeather(ChangeTime);
 
+#if SPT5
+		_mapCameraObject = new GameObject(GetType().FullName + nameof(_mapCameraObject));
+		_mapCameraObject.AddComponent<Camera>();
+		_mapCameraObject.AddComponent<PrismEffects>();
+#else
 		_mapCameraObject = new GameObject(GetType().FullName + nameof(_mapCameraObject), typeof(Camera), typeof(PrismEffects));
+#endif
 		_mapCameraObject.GetComponent<PrismEffects>().SetPrismPreset(camera.GetComponent<PrismEffects>().currentPrismPreset);
 		_mapCamera = _mapCameraObject.GetComponent<Camera>();
 		_mapCamera.name = GetType().FullName + nameof(_mapCamera);

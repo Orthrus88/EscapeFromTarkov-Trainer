@@ -11,11 +11,28 @@ using UnityEngine;
 
 #nullable enable
 
+#if SPT5
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
+#endif
+
 namespace EFT.Trainer.Features;
 
 [UsedImplicitly]
 internal class Hits : ToggleFeature
 {
+#if SPT5
+	private sealed class DamageIndicatorPatch : ModulePatch
+	{
+		protected override System.Reflection.MethodBase GetTargetMethod() =>
+			AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.ApplyDamage), [typeof(EBodyPart), typeof(float), typeof(DamageInfo)]);
+
+		[PatchPostfix]
+		private static void Postfix(EBodyPart bodyPart, float damage, DamageInfo damageInfo, ActiveHealthController __instance) =>
+			ApplyDamagePostfix(bodyPart, damage, damageInfo, __instance);
+	}
+#endif
+
 	public override string Name => Strings.FeatureHitsName;
 	public override string Description => Strings.FeatureHitsDescription;
 
@@ -129,9 +146,13 @@ internal class Hits : ToggleFeature
 		if (!player.IsValid())
 			return;
 
+#if SPT5
+		EnablePatchesOnce(() => [new DamageIndicatorPatch()]);
+#else
 		HarmonyPatchOnce(harmony =>
 		{
 			HarmonyPostfix(harmony, typeof(ActiveHealthController), nameof(ActiveHealthController.ApplyDamage), nameof(ApplyDamagePostfix));
 		});
+#endif
 	}
 }

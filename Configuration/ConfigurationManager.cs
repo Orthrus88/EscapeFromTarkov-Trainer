@@ -6,7 +6,11 @@ using System.Text;
 using EFT.Trainer.Features;
 using EFT.Trainer.Properties;
 using EFT.UI;
+#if SPT5
+using System.Text.Json;
+#else
 using Newtonsoft.Json;
+#endif
 
 #nullable enable
 
@@ -14,7 +18,27 @@ namespace EFT.Trainer.Configuration;
 
 internal static class ConfigurationManager
 {
+#if !SPT5
 	public static JsonConverter[] Converters => [new TrackedItemConverter(), new ColorConverter(), new KeyCodeConverter()];
+#endif
+
+	private static object? ReadValue(string json, Type type)
+	{
+#if SPT5
+		return Spt5SettingsJson.Read(json, type);
+#else
+		return JsonConvert.DeserializeObject(json, type, Converters);
+#endif
+	}
+
+	private static string WriteValue(object? value, bool indented)
+	{
+#if SPT5
+		return Spt5SettingsJson.Write(value, indented);
+#else
+		return JsonConvert.SerializeObject(value, indented ? Formatting.Indented : Formatting.None, Converters);
+#endif
+	}
 
 	private static void AddConsoleLog(string log)
 	{
@@ -50,7 +74,7 @@ internal static class ConfigurationManager
 						if (line == null)
 							continue;
 
-						var value = JsonConvert.DeserializeObject(line.Substring(key.Length), op.Property.PropertyType, Converters);
+						var value = ReadValue(line.Substring(key.Length), op.Property.PropertyType);
 						op.Property.SetValue(feature, value);
 					}
 					catch (JsonException)
@@ -85,7 +109,7 @@ internal static class ConfigurationManager
 
 			try
 			{
-				var value = JsonConvert.DeserializeObject(text, tlProperty.Property.PropertyType, Converters);
+				var value = ReadValue(text, tlProperty.Property.PropertyType);
 				tlProperty.Property.SetValue(feature, value);
 			}
 			catch (JsonException)
@@ -117,7 +141,7 @@ internal static class ConfigurationManager
 				foreach (var op in properties)
 				{
 					var key = $"{featureType.FullName}.{op.Property.Name}";
-					var value = JsonConvert.SerializeObject(op.Property.GetValue(feature), Formatting.None, Converters);
+					var value = WriteValue(op.Property.GetValue(feature), indented: false);
 
 					var resourceId = op.Attribute.CommentResourceId;
 					if (!string.IsNullOrEmpty(resourceId))
@@ -157,7 +181,7 @@ internal static class ConfigurationManager
 			var tlProperty = GetOrderedProperties(feature.GetType())
 				.First(p => p.Property.Name == propertyName);
 
-			var content = JsonConvert.SerializeObject(tlProperty.Property.GetValue(feature), Formatting.Indented, Converters);
+			var content = WriteValue(tlProperty.Property.GetValue(feature), indented: true);
 			File.WriteAllText(filename, content);
 
 			AddConsoleLog(string.Format(Strings.CommandSaveSuccessFormat, filename));

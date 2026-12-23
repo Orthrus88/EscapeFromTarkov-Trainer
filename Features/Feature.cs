@@ -2,7 +2,12 @@
 using System.Reflection;
 using EFT.InputSystem;
 using EFT.UI;
+#if SPT5
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using System.Text.Json.Serialization;
+#else
 using Newtonsoft.Json;
+#endif
 
 #nullable enable
 
@@ -14,11 +19,36 @@ internal interface IFeature
 	public string Name { get; }
 }
 
+#if SPT5
+internal abstract class Feature : IFeature
+#else
 internal abstract class Feature : InputNode, IFeature
+#endif
 {
 	public abstract string Name { get; }
 	public abstract string Description { get; }
 
+#if SPT5
+	private bool _patchesAttempted;
+
+	protected void EnablePatchesOnce(Func<SPTushonka.Reflection.Patching.ModulePatch[]> createPatches)
+	{
+		if (_patchesAttempted)
+			return;
+		_patchesAttempted = true;
+		foreach (var patch in createPatches())
+		{
+			try
+			{
+				patch.Enable();
+			}
+			catch (Exception exception)
+			{
+				Spt5TrainerPlugin.TrainerLog?.LogError($"{patch.GetType().Name}: {exception}");
+			}
+		}
+	}
+#else
 	private string? _harmonyId = null;
 
 	public void HarmonyPatchOnce(Action<HarmonyLib.Harmony> action)
@@ -84,6 +114,7 @@ internal abstract class Feature : InputNode, IFeature
 	{
 		HarmonyDispatch(harmony, originalType, originalMethod, newPrefixMethod: null, newPostfixMethod: newMethod, parameters);
 	}
+#endif
 
 	protected void AddConsoleLog(string log)
 	{
@@ -96,7 +127,12 @@ internal abstract class Feature : InputNode, IFeature
 #else
 	public
 #endif
-	override ETranslateResult TranslateCommand(ECommand command)
+#if SPT5
+	virtual
+#else
+	override
+#endif
+	ETranslateResult TranslateCommand(ECommand command)
 	{
 		return ETranslateResult.Ignore;
 	}
@@ -106,7 +142,11 @@ internal abstract class Feature : InputNode, IFeature
 #else
 	public
 #endif
+#if SPT5
+	virtual void TranslateAxes(ref Il2CppStructArray<float> axes)
+#else
 	override void TranslateAxes(ref float[] axes)
+#endif
 	{
 	}
 
@@ -115,7 +155,12 @@ internal abstract class Feature : InputNode, IFeature
 #else
 	public
 #endif
-	override ECursorResult ShouldLockCursor()
+#if SPT5
+	virtual
+#else
+	override
+#endif
+	ECursorResult ShouldLockCursor()
 	{
 		return ECursorResult.Ignore;
 	}

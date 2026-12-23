@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>spt-efttrainer</AssemblyName>
+    <Version>2.0.0</Version>
+    <RootNamespace>EFT.Trainer</RootNamespace>
+    <Nullable>enable</Nullable>
+    <DefineConstants>$(DefineConstants);SPT5</DefineConstants>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)..\..\SPT 5.0</GameDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Context.cs;..\KnownTemplateIds.cs" />
+    <Compile Include="..\Configuration\*.cs;..\ConsoleCommands\*.cs;..\Extensions\*.cs;..\Features\*.cs;..\UI\*.cs"
+             Exclude="..\Configuration\EnumConverter.cs;..\Configuration\KeyCodeConverter.cs;..\Configuration\TrackedItemConverter.cs;..\Extensions\NotNullWhenAttribute.cs" />
+    <Compile Include="..\Properties\*.Designer.cs" />
+    <EmbeddedResource Include="..\Properties\*.resx" Link="Properties\%(Filename)%(Extension)" />
+    <Reference Include="$(GameDir)\BepInEx\interop\*.dll" Exclude="$(GameDir)\BepInEx\interop\__Generated.dll;$(GameDir)\BepInEx\interop\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Core.dll;$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll;$(GameDir)\BepInEx\core\Il2CppInterop.Runtime.dll;$(GameDir)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\plugins\sptushonka\SPTushonka.Reflection.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="VerifySpt5References" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(GameDir)\BepInEx\interop\Assembly-CSharp.dll')" Text="Set GameDir to an SPT 5.0 install that has been launched once to generate its interop assemblies." />
+    <Error Condition="!Exists('$(GameDir)\BepInEx\plugins\sptushonka\SPTushonka.Reflection.dll')" Text="Set GameDir to an SPT 5.0 install containing SPTushonka.Reflection.dll." />
+  </Target>
+</Project>

@@ -29,7 +29,7 @@ internal class Dump : ConsoleCommandWithoutArgument
 			if (!scene.isLoaded)
 				continue;
 
-			var json = SceneDumper.DumpScene(scene).ToPrettyJson();
+			var json = Serialize(SceneDumper.DumpScene(scene));
 			File.WriteAllText(Path.Combine(thisDump, GetSafeFilename($"@scene - {scene.name}.txt")), json);
 		}
 
@@ -40,7 +40,7 @@ internal class Dump : ConsoleCommandWithoutArgument
 				continue;
 
 			var filename = GetSafeFilename(go.name + "-" + go.GetHashCode() + ".txt");
-			var json = SceneDumper.DumpGameObject(go).ToPrettyJson();
+			var json = Serialize(SceneDumper.DumpGameObject(go));
 			File.WriteAllText(Path.Combine(thisDump, filename), json);
 		}
 
@@ -50,6 +50,23 @@ internal class Dump : ConsoleCommandWithoutArgument
 	private static string GetSafeFilename(string filename)
 	{
 		return string.Join("_", filename.Split(Path.GetInvalidFileNameChars()));
+	}
+
+#if SPT5
+	private static readonly System.Text.Json.JsonSerializerOptions DumpOptions = new()
+	{
+		IncludeFields = true,
+		WriteIndented = true
+	};
+#endif
+
+	private static string Serialize<T>(T value) where T : class
+	{
+#if SPT5
+		return System.Text.Json.JsonSerializer.Serialize(value, DumpOptions);
+#else
+		return value.ToPrettyJson();
+#endif
 	}
 
 }

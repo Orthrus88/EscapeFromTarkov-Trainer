@@ -11,6 +11,9 @@ using EFT.Trainer.Properties;
 using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+#if SPT5
+using QuestDataClass = EFT.Quests.QuestStatusData;
+#endif
 
 #nullable enable
 
@@ -31,6 +34,11 @@ internal class Quests : PointOfInterests
 
 	private readonly ConcurrentDictionary<string, ExperienceTrigger[]> _experienceTriggerCache = [];
 	private readonly ConcurrentDictionary<string, PlaceItemTrigger[]> _placeItemTriggerCache = [];
+#if SPT5
+	private GameWorld? _cachedWorld;
+	private static readonly System.Lazy<Il2CppSystem.Object> TriggerVisitedTag = new(() =>
+		Il2CppSystem.Enum.Parse(Il2CppInterop.Runtime.Il2CppType.Of<CounterTag>(), nameof(CounterTag.TriggerVisited)));
+#else
 	private static bool _refreshLookupTables = true;
 
 #pragma warning disable IDE0060
@@ -40,6 +48,7 @@ internal class Quests : PointOfInterests
 		_refreshLookupTables = true;
 	}
 #pragma warning restore IDE0060
+#endif
 
 	public override void RefreshData(List<PointOfInterest> data)
 	{
@@ -70,12 +79,20 @@ internal class Quests : PointOfInterests
 		if (!startedQuests.Any())
 			return;
 
+#if SPT5
+		if (_cachedWorld != world)
+#else
 		if (_refreshLookupTables)
+#endif
 		{
 			_experienceTriggerCache.Clear();
 			_placeItemTriggerCache.Clear();
 
+#if SPT5
+			_cachedWorld = world;
+#else
 			_refreshLookupTables = false;
+#endif
 		}
 
 		RefreshPlaceOrRepairItemLocations(scene, startedQuests, profile, data);
@@ -87,7 +104,7 @@ internal class Quests : PointOfInterests
 	{
 		if (!_experienceTriggerCache.TryGetValue(scene.name, out var triggers))
 		{
-			triggers = FindObjectsOfType<ExperienceTrigger>();
+			triggers = UnityEngine.Object.FindObjectsOfType<ExperienceTrigger>();
 			if (triggers.Length > 0)
 				_experienceTriggerCache[scene.name] = triggers;
 		}
@@ -106,7 +123,11 @@ internal class Quests : PointOfInterests
 					if (trigger == null)
 						continue;
 
+#if SPT5
+					var visited = profile.Stats.Eft.OverallCounters.GetInt(TriggerVisitedTag.Value, trigger.Id) > 0;
+#else
 					var visited = profile.Stats.Eft.OverallCounters.GetInt(CounterTag.TriggerVisited, trigger.Id) > 0;
+#endif
 					if (visited)
 						continue;
 
@@ -154,7 +175,7 @@ internal class Quests : PointOfInterests
 
 		if (!_placeItemTriggerCache.TryGetValue(scene.name, out var triggers))
 		{
-			triggers = FindObjectsOfType<PlaceItemTrigger>();
+			triggers = UnityEngine.Object.FindObjectsOfType<PlaceItemTrigger>();
 			if (triggers.Length > 0)
 				_placeItemTriggerCache[scene.name] = triggers;
 		}
@@ -171,7 +192,11 @@ internal class Quests : PointOfInterests
 				if (result == null)
 					continue;
 
+#if SPT5
+				var trigger = System.Array.Find(triggers, t => t != null && condition.ContainsZone(t.Id));
+#else
 				var trigger = triggers.FirstOrDefault(t => t.Id == condition.zoneId);
+#endif
 				if (trigger == null)
 					continue;
 
@@ -193,6 +218,7 @@ internal class Quests : PointOfInterests
 		records.Add(poi);
 	}
 
+#if !SPT5
 	protected override void UpdateWhenEnabled()
 	{
 		HarmonyPatchOnce(harmony =>
@@ -200,4 +226,5 @@ internal class Quests : PointOfInterests
 			HarmonyPostfix(harmony, typeof(QuestController), nameof(QuestController.OnConditionChangedHandler), nameof(OnConditionChangedHandlerPostfix));
 		});
 	}
+#endif
 }

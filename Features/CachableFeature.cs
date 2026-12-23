@@ -16,6 +16,10 @@ internal abstract class CachableFeature<T> : ToggleFeature
 	private readonly List<T> _data = [];
 	private bool _refreshing = false;
 
+#if SPT5
+	private static void StartCoroutine(IEnumerator routine) => TrainerBehaviour.Instance?.StartFeatureCoroutine(routine);
+#endif
+
 #if DEBUG_PERFORMANCE
 		private readonly System.Diagnostics.Stopwatch _stopwatch = new();
 #endif
